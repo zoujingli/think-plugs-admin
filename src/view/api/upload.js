@@ -50,7 +50,7 @@ define(['md5', 'notify'], function (SparkMD5, Notify, allowMime) {
         option.safe = readOptionBool(resolveValue($elem, $input, 'safe', 0)) ? 1 : 0;
         option.hide = readOptionBool(resolveValue($elem, $input, 'hload', 0)) ? 1 : 0;
         option.mult = parseInt(resolveValue($elem, $input, 'multiple', 0)) > 0;
-        option.number = Math.max(0, parseInt(resolveValue($elem, $input, 'number', 0)) || 0);
+        option.limit = Math.max(0, parseInt(resolveValue($elem, $input, 'limit', 0)) || 0);
         option.path = normalizePath(resolveValue($elem, $input, 'path', ''));
         option.type = option.safe ? 'local' : String(resolveValue($elem, $input, 'uptype', '') || '');
         option.quality = parseFloat(resolveValue($elem, $input, 'quality', '1.0') || '1.0');
@@ -78,13 +78,13 @@ define(['md5', 'notify'], function (SparkMD5, Notify, allowMime) {
             this.adapter = new Adapter(this.option, layui.upload.render({
                 url: '{:url("admin/api.upload/file",[],false,true)}', auto: false, elem: elem, accept: 'file', multiple: this.option.mult, exts: this.option.exts.join('|'), acceptMime: this.option.mimes.join(','), choose: function (obj) {
                     that.option = resolveOption(that.option.elem, that.option);
-                    that.adapter.config(that.option);
+                    that.adapter = new Adapter(that.option, that.adapter.uploader);
                     obj.items = [], obj.files = obj.pushFile();
                     let selected = Object.keys(obj.files).length;
                     let limitInput = that.option.elem.data('limit-input');
                     let current = limitInput ? String(limitInput.value || '').split('|').filter(Boolean).length : 0;
                     let pending = parseInt(that.option.elem.data('limit-pending')) || 0;
-                    let remaining = that.option.number > 0 ? Math.max(0, that.option.number - current - pending) : Infinity;
+                    let remaining = that.option.limit > 0 ? Math.max(0, that.option.limit - current - pending) : Infinity;
                     layui.each(obj.files, function (idx, file) {
                         if (obj.items.length >= remaining) {
                             delete obj.files[idx];
@@ -99,11 +99,11 @@ define(['md5', 'notify'], function (SparkMD5, Notify, allowMime) {
                         file.cutHeight = that.option.cutHeight;
                     });
                     if (selected > obj.items.length) {
-                        $.msg.notify('温馨提示', '最多可上传 ' + that.option.number + ' 张图片！', 3000, {type: 'error', width: 280});
+                        $.msg.notify('温馨提示', '最多可上传 ' + that.option.limit + ' 张图片！', 3000, {type: 'error', width: 280});
                     }
                     that.adapter.event('upload.choose', obj.items);
                     if (obj.items.length > 0) {
-                        if (that.option.number > 0) {
+                        if (that.option.limit > 0) {
                             that.option.elem.data('limit-pending', pending + obj.items.length);
                         }
                         that.adapter.upload(obj.items, done);
